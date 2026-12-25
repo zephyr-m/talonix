@@ -418,7 +418,7 @@ $('#job').onclick = () => job ? stopJob() : startJob();
 $('#tips').onclick = () => { P.tips = P.tips ? 0 : 1; $('#tips').setAttribute('aria-pressed', !!P.tips); save(); pose(); };
 $('#tips').setAttribute('aria-pressed', !!P.tips);
 const dress = k => { P.cloth = k; document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c == k)); };
-document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => { dress(+b.dataset.c); if (!job) save(); if (document.body.dataset.mode == 'back') (await back).dress(P.cloth); else if (view == 'bone' || cut) { cut = false; $('#cut').setAttribute('aria-pressed', false); look('whole'); } pose(); if (!$('[data-pane=build]').hidden) count(); });
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => { dress(+b.dataset.c); if (!job) save(); const m = document.body.dataset.mode; if (room[m]) (await room[m]).dress(P.cloth); else if (view == 'bone' || cut) { cut = false; $('#cut').setAttribute('aria-pressed', false); look('whole'); } pose(); if (!$('[data-pane=build]').hidden) count(); });
 $('#cut').onclick = () => { stopJob(); cut = !cut; $('#cut').setAttribute('aria-pressed', cut); pose(); look(cut && view == 'whole' ? 'bone' : view); };
 let squeeze = null; // лапа едет к жесту
 let glide = null; // плавный переход к позе
@@ -435,7 +435,7 @@ document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { stopJob(t
 /* ---------- кадр ---------- */
 let t0 = 0, phase = 0;
 function frame(t) {
-  if (document.body.dataset.mode == 'back') { t0 = t; prev = 0; if (!window.__stop) requestAnimationFrame(frame); return; }
+  if (ROOMS[document.body.dataset.mode]) { t0 = t; prev = 0; if (!window.__stop) requestAnimationFrame(frame); return; }
   const dt = Math.max(0, Math.min(.05, (t - t0) / 1000)); t0 = t;
   if (live) { phase += dt; for (let k = 0; k < P.n; k++) { const a = POSES[P.n]; P['b' + k] = a[k * 2] * (.72 + .28 * Math.sin(phase * .8 + k * 1.7)); P['t' + k] = ((a[k * 2 + 1] + 45 * Math.sin(phase * .5 + k) + 540) % 360) - 180; } for (let k = 0; k < 4; k++) P['f' + k] = 30 + 28 * Math.sin(phase * 1.5 - k * .55); P.w0 = 22 * Math.sin(phase * .9); P.w1 = 14 * Math.sin(phase * .7 + 1); tell(); pose(); }
   if (asm) { asm.step(dt); dirty = true; R.shadowMap.needsUpdate = true; if (asm.t >= asm.total && asm.play) { const to = {}; for (let k = 0; k < P.n; k++) { to['b' + k] = P['b' + k]; P['b' + k] = 0; } stopAsm(); pose(); glide = {to, t}; look('whole'); } else asmSay(); }
@@ -451,5 +451,5 @@ document.querySelector('[data-p]').parentNode.after($('#taper').parentNode); // 
 if (![0, 1, 2].includes(P.cloth)) P.cloth = 1; dress(P.cloth); mode(); show(); lock(P.lock); keepEq(); paw(P.paw); resize(); window.__ok = 1; window.__a = {P, pose, look, frame, startJob, get job() { return job; }, get asm() { return asm; }, get jam() { return jam; }, info: () => R.info.render}; if (!window.__stop) requestAnimationFrame(frame);
 
 /* ---------- вторая вкладка: руки на спине ---------- */
-let back = null; const modeTo = async m => { document.body.dataset.mode = m; document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == m)); if (m == 'back') { if (asm) stopAsm(); stopJob(true); setLive(false); back ??= import('./back.js'); (await back).open(P); } else { (await back)?.close(); resize(); dirty = true; } };
+const ROOMS = {back: () => import('./back.js'), walk: () => import('./walk.js')}, room = {}; const modeTo = async m => { document.body.dataset.mode = m; document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == m)); if (asm) stopAsm(); if (m != 'arm') { stopJob(true); setLive(false); } for (const k in room) if (k != m) (await room[k]).close(); if (ROOMS[m]) { room[m] ??= ROOMS[m](); const r = await room[m]; if (document.body.dataset.mode == m) r.open(P); } else { resize(); dirty = true; } };
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => modeTo(b.dataset.m));

@@ -67,7 +67,8 @@ button{padding:0 12px}
 }
 h1,.modes{z-index:2}
 .modes{position:absolute;right:12px;top:10px;display:flex;gap:4px}
-#c2,#panel2,[data-mode=back] #c,[data-mode=back] .views,[data-mode=back] #panel{display:none}
+#c2,#panel2,#c3,#panel3,[data-mode=back] #c,[data-mode=back] .views,[data-mode=back] #panel,[data-mode=walk] #c,[data-mode=walk] .views,[data-mode=walk] #panel{display:none}
+[data-mode=walk] #c3,[data-mode=walk] #panel3{display:block}
 [data-mode=back] #c2,[data-mode=back] #panel2{display:block}
 </style>
 </head>
@@ -76,7 +77,8 @@ h1,.modes{z-index:2}
 <canvas id="c" tabindex="0" aria-label="Рука-позвоночник, объёмная модель. Тяните, чтобы повернуть."></canvas>
 <h1>Talonix</h1>
 <canvas id="c2" tabindex="0" aria-label="Человек с руками Talonix на спине. Кисть можно тянуть пальцем, пустое место крутит камеру."></canvas>
-<div class="modes" role="group" aria-label="Редактор"><button data-m="arm" aria-pressed="true">Рука</button><button data-m="back" aria-pressed="false">На спине</button></div>
+<canvas id="c3" tabindex="0" aria-label="Маленький робот шагает на четырёх лапах Talonix. Тронь пол, и он придёт туда."></canvas>
+<div class="modes" role="group" aria-label="Редактор"><button data-m="arm" aria-pressed="true">Рука</button><button data-m="back" aria-pressed="false">На спине</button><button data-m="walk" aria-pressed="false">Робот</button></div>
 <div class="views" role="group" aria-label="Ракурс">
 <button data-v="whole" aria-pressed="true">Целиком</button><button data-v="bone">Позвонок</button><button data-v="grip">Кисть</button><button data-v="top">Сверху</button>
 </div>
@@ -128,6 +130,14 @@ h1,.modes{z-index:2}
 <div id="form2"></div>
 <div class="row"><button id="clear2">Убрать ручную правку</button></div>
 <small>Пропорции рук берутся из вкладки «Рука». Вес, сила моторов и нагрузка на спину тут не считаются, а руки могут пройти друг сквозь друга.</small>
+</aside>
+<aside id="panel3">
+<div class="row first" role="group" aria-label="Походка"><button data-gait="walk">Шаг</button><button data-gait="trot">Рысь</button><button id="roam">Гуляет сам</button><button id="hello">Помахать</button></div>
+<div class="row first" role="group" aria-label="Рукав"><button data-c="0">Без ткани</button><button data-c="1">Тёмная ткань</button><button data-c="2">Светлая</button></div>
+<p class="say" id="say3"></p>
+<p class="say">Тронь пол, и он придёт туда.</p>
+<div id="form3"></div>
+<small>Лапы взяты из вкладки «Рука», пропорции те же. Походка рассчитана по геометрии: вес, силы моторов и скольжение не учтены.</small>
 </aside>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module" src="arm.js"></script>
