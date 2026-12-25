@@ -29,7 +29,9 @@ aside h2:first-of-type{margin-top:0}
 .row.first{margin:0 0 14px}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0f1011;border-radius:24px;padding:3px}
 .tabs button{background:none;padding:0 6px}
-[data-pane][hidden]{display:none}
+[data-pane][hidden],#asm-bar[hidden],#asm-say[hidden]{display:none}
+#asm-cap{position:absolute;left:16px;right:16px;bottom:18px;text-align:center;font-size:17px;font-weight:600;line-height:1.35;pointer-events:none;text-wrap:balance;text-shadow:0 1px 6px #000c}#asm-cap[hidden]{display:none}[data-asm] .views{display:none}
+#asm-go{background:var(--hot);color:#1b1c1e}#asm-say{min-height:2.8em;margin-bottom:8px}
 .say:empty{margin:0 0 18px}
 #run span{display:flex;align-items:center;gap:10px;font-size:20px}
 #run i{width:14px;height:14px;border-radius:50%;border:1px solid #666;flex:none}
@@ -78,10 +80,12 @@ h1,.modes{z-index:2}
 <div class="views" role="group" aria-label="Ракурс">
 <button data-v="whole" aria-pressed="true">Целиком</button><button data-v="bone">Позвонок</button><button data-v="grip">Кисть</button><button data-v="top">Сверху</button>
 </div>
+<p id="asm-cap" hidden></p>
 </main>
 <aside id="panel">
 <div class="row first"><button id="job" aria-pressed="false">Перекладывать стопку</button><button id="live" aria-pressed="false">Оживить</button><button id="cut" aria-pressed="false">Разрез</button><button id="reset">Сбросить</button></div>
 <div class="row first" role="group" aria-label="Вид кисти"><button data-p="0">Три пальца</button><button data-p="1">Орлиная</button></div>
+<div class="row first" role="group" aria-label="Рукав"><button data-c="0">Без ткани</button><button data-c="1">Тёмная ткань</button><button data-c="2">Светлая</button></div>
 <div class="tabs" role="group" aria-label="Что настраивать"><button data-t="form" aria-pressed="true">Форма</button><button data-t="move" aria-pressed="false">Движение</button><button data-t="build" aria-pressed="false">Сборка</button></div>
 <p id="note" role="status"></p>
 <div data-pane="form">
@@ -106,6 +110,10 @@ h1,.modes{z-index:2}
 </dl>
 </div>
 <div data-pane="build" hidden>
+<div class="row first"><button id="asm-go">Показать сборку</button></div>
+<p class="say" id="asm-say" role="status">Рука соберётся на глазах, от основания до кисти.</p>
+<div id="asm-bar" hidden><label for="asm-t"><span>Ход сборки</span><output for="asm-t"></output><input type="range" id="asm-t" min="0" max="1000" step="1" value="0"></label>
+<div class="row first"><button id="asm-prev">Шаг назад</button><button id="asm-next">Шаг вперёд</button></div></div>
 <div class="row first" role="group" aria-label="Какую руку считать"><button data-b="0" aria-pressed="true">Вся рука</button><button data-b="1" aria-pressed="false">Как на спине</button></div>
 <label for="b-load"><span>Груз в кисти</span><output id="b-load-o" for="b-load"></output><input type="range" id="b-load" min="0" max="3000" step="100"></label>
 <label for="b-fill"><span>Заполнение деталей</span><output id="b-fill-o" for="b-fill"></output><input type="range" id="b-fill" min="10" max="100" step="5"></label>
@@ -115,6 +123,7 @@ h1,.modes{z-index:2}
 <aside id="panel2">
 <div class="row first" role="group" aria-label="Поза"><button data-pose="open">Раскрыть</button><button data-pose="front">Вперёд</button><button data-pose="rest">Сложить</button><button id="sway" aria-pressed="false">Оживить</button></div>
 <div class="row first" role="group" aria-label="Сколько рук"><button data-count="4" aria-pressed="true">Четыре руки</button><button data-count="2" aria-pressed="false">Две</button><button id="mirror" aria-pressed="true">Зеркально</button></div>
+<div class="row first" role="group" aria-label="Рукав"><button data-c="0">Без ткани</button><button data-c="1">Тёмная ткань</button><button data-c="2">Светлая</button></div>
 <p class="say" id="say2" role="status"></p>
 <div id="form2"></div>
 <div class="row"><button id="clear2">Убрать ручную правку</button></div>

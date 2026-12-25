@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import * as EAGLE from './hand.js';
+import {Sleeve} from './sleeve.js';
 import {makeHand as calmHand} from './calm.js';
 
 const $ = s => document.querySelector(s);
@@ -28,7 +29,7 @@ const P = {}, KEY = 'spine-arm-12';
 const start = () => [...FORM, ...MOVE].forEach(r => P[r[0]] = r[5]);
 start(); P.chop = 100 / 3; P.n = 3; P.tips = 1; P.paw = 0; // tips — тросы на кончиках треугольника
 // настройки из прошлых версий студии тоже подходят: берём самую свежую, где размеры действительно меняли
-P.size = 100; P.lock = 1; let EQ = null; // EQ — эталон: размеры, баланс которых держим
+P.size = 100; P.lock = 1; P.cloth = 1; /* рукав: 0 — без ткани, 1 — тёмный, 2 — светлый */ let EQ = null; // EQ — эталон: размеры, баланс которых держим
 { const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, all = ['spine-arm-11', 'spine-arm-10', 'spine-arm-9', 'spine-arm-8'].map(k => [k, read(k)]).filter(q => q[1]), own = q => FORM.some(r => Number.isFinite(q[1][r[0]]) && q[1][r[0]] != r[5]);
   const now = read(KEY), pick = now ? [KEY, now] : all.find(own) || all[0]; if (pick) { const [k, s] = pick; for (const n in s) if (n in P && n != 'chop' && Number.isFinite(s[n])) P[n] = s[n]; if (k == 'spine-arm-10' || k == 'spine-arm-9') P.paw = s.paw == 2 ? 1 : 0; }
   EQ = read('talonix-balance') || Object.fromEntries(FORM.map(r => [r[0], P[r[0]]])); EQ.taper ??= P.taper;
@@ -190,10 +191,11 @@ const endOf = k => Math.round(P.count * (k + 1) / P.n) - 1; // последни�
 const unit = () => P.end / 8.5 * 2.24; // лапа растёт вместе с верхним позвонком
 let held = null; // при работе с шайбами углы кисти задаёт сама работа
 const grasp = () => { HAND.taper?.(P.taper); return held ? HAND.set(held.a, held.w) : HAND.set(Array.from({length: HAND.count}, (_, k) => HAND.curl(k, P['f' + k])), [P.w0, P.w1]); };
+const sleeve = new Sleeve(48, 3);
 const dispose = o => o.traverse(m => m.geometry?.dispose());
 function build() {
   const k = JSON.stringify([FORM.map(r => P[r[0]]), cut, P.n, P.tips]); if (k == built) return; built = k;
-  tip = HAND.tip; arm.remove(tip); dispose(arm); bony?.dispose(); shells = []; arm.clear(); plates = []; strands = [];
+  tip = HAND.tip; arm.remove(tip, sleeve); dispose(arm); bony?.dispose(); shells = []; arm.clear(); plates = []; strands = [];
   const add = (g, m, to = arm) => { const x = new T.Mesh(g, m); x.castShadow = x.receiveShadow = true; to.add(x); return x; };
   for (let i = 0; i < P.count; i++) {
     const d = joint(i), bone = new T.Bone(); arm.add(bone); plates.push(bone); fine = cut || i < 3;
@@ -209,7 +211,7 @@ function build() {
     g.rotateX(H); add(g, ball).position.z = P.width * .6 + P.gap / 2;
     const m = joint(2); mark3 = add(new T.TorusGeometry(m.hole + .05, .11, 12, 64), hot, plates[2]); mark3.position.z = P.thick / 2 + P.gap / 2 + Math.sqrt(m.ball ** 2 - m.hole ** 2);
   }
-  arm.add(tip); tip.scale.setScalar(unit());
+  arm.add(tip, sleeve); tip.scale.setScalar(unit());
   for (let k = 0; k < 3 * P.n; k++) strands.push(add(new T.BufferGeometry(), ink[k / 3 | 0]));
   for (let k = 0; k < extra(); k++) strands.push(add(new T.BufferGeometry(), rope));
   for (let k = 0; k < 3; k++) strands.push(add(new T.BufferGeometry(), [wireA, wireB, wireC][k]));
@@ -232,6 +234,7 @@ function tube(g, pts, qs, r) { // кольца стоят по торцам по
 let jam = false, told = 0;
 const V = (x, y, z) => new T.Vector3(x, y, z);
 function pose() {
+  if (asm) stopAsm();
   build();
   const rad = Math.PI / 180, q = new T.Quaternion(), p = V(0, 0, P.width * .6), up = d => p.add(V(0, 0, d).applyQuaternion(q));
   let stuck = -1, tight = 999;
@@ -265,7 +268,7 @@ function pose() {
   grasp(); arm.updateWorldMatrix(true, false); tip.updateMatrixWorld(true);
   const low = Math.min(...plates.map(o => o.position.z)) < size(P.count) * .3 || (!job && Math.min(...HAND.spots().map(v => v.y)) < .8);
   [...ropes, ...wires].forEach((pts, k) => { const w = k >= ropes.length; strands[k].frustumCulled = false; if (!w || (cut && !solo)) tube(strands[k].geometry, pts, turns, w ? holeOf(P.count - 1) * .2 : Math.min(P.width, P.end * 1.5) * (P.n == 1 ? .016 : .0115)); });
-  strands.forEach((s, k) => s.visible = k < ropes.length || (cut && !solo));
+  const worn = !cut && !solo ? P.cloth : 0; strands.forEach((s, k) => s.visible = !worn && (k < ropes.length || (cut && !solo))); shells.forEach(m => { m.visible = !worn; }); sleeve.wear(worn); HAND.bare?.(!worn); if (worn) sleeve.fit(P, i => ({p: plates[i].position, q: plates[i].quaternion}), 1, V(0, 0, P.width * .6));
   jam = stuck >= 0; dirty = true; R.shadowMap.needsUpdate = true;
   const now = performance.now(); if ((job || live) && now - told < 160) return; told = now;
   // ход: насколько трос короче или длиннее, чем у прямой руки
@@ -374,10 +377,17 @@ new ResizeObserver(resize).observe($('#stage'));
 const fmt = (v, u) => String(+v.toFixed(u == '°' || u == ' %' && v > 1 ? 0 : 1)).replace('.', ',').replace('-', '−') + u;
 const row = r => `<label for="${r[0]}"><span>${r[7] >= 0 ? `<b id="${r[0]}-n"></b> ` : ''}${r[1]}</span><output id="${r[0]}-o" for="${r[0]}"></output><input type="range" id="${r[0]}" min="${r[2]}" max="${r[3]}" step="${r[4]}"></label>`;
 $('#form').innerHTML = FORM.map(row).join(''); $('#move').innerHTML = MOVE.map(row).join('');
-const tab = k => { document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t == k)); document.querySelectorAll('[data-pane]').forEach(d => d.hidden = d.dataset.pane != k); $('#panel').scrollTop = 0; show(); };
+const tab = k => { if (asm && k != 'build') stopAsm(); document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t == k)); document.querySelectorAll('[data-pane]').forEach(d => d.hidden = d.dataset.pane != k); $('#panel').scrollTop = 0; show(); };
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => tab(b.dataset.t));
 const show = () => [...FORM, ...MOVE].forEach(r => { if (r[7] >= 0) { $('#' + r[0]).parentNode.hidden = r[7] >= P.n; $(`#${r[0]}-n`).textContent = (NAMES[P.n][r[7]] || '') + ':'; } $('#' + r[0]).value = P[r[0]]; $(`#${r[0]}-o`).textContent = fmt(P[r[0]], r[6]); }) || show0();
 const show0 = () => { $('#size').value = P.size; $('#size-o').textContent = Math.round(P.size) + ' %, ' + Math.round(P.count * (P.thick + P.gap)) + ' см'; const l = Math.round(P.count * (P.thick + P.gap)); $('#long').value = l; $('#long-o').textContent = l + ' см'; if (!$('[data-pane=build]').hidden) count(); };
+// сборка на глазах: показ идёт в той же сцене, настоящая рука на это время спрятана
+let asm = null, asmMod = null; const asmSay = () => { const on = !!asm; $('#asm-go').textContent = !on ? 'Показать сборку' : asm.play ? 'Пауза' : 'Дальше'; $('#asm-bar').hidden = !on; document.body.toggleAttribute('data-asm', on); $('#asm-cap').hidden = $('#asm-say').hidden = false; $('#asm-cap').hidden = !on; $('#asm-say').hidden = on; const say = on ? asm.text() : ''; if ($('#asm-cap').textContent != say) $('#asm-cap').textContent = say; if (on) $('#asm-t').value = asm.t / asm.total * 1000; };
+function stopAsm() { asm.dispose(); asm = null; arm.visible = true; dirty = true; R.shadowMap.needsUpdate = true; asmSay(); }
+async function startAsm() { asmMod ??= import('./assemble.js'); const m = await asmMod; if (asm) return; stopJob(true); setLive(false); glide = squeeze = null; if (cut) { cut = false; $('#cut').setAttribute('aria-pressed', false); } if (view != 'whole') look('whole', true); pose();
+  asm = m.make({S, P, arm, graphite, trim, dark, ball, ink, rope, steel: SKINS.steel, hand: () => P.paw ? EAGLE.makeHand(SKINS) : calmHand(SKINS), camTo(to, r, dir, now) { const asp = cam.aspect, from = dir.clone().normalize().multiplyScalar(r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, asp * 1.02)).add(to); from.y = Math.max(from.y, 4); if (now) { cam.position.copy(from); ctl.target.copy(to); } else fly = {a: cam.position.clone(), b: from, c: ctl.target.clone(), d: to, t: performance.now()}; }}); arm.visible = false; asmSay(); const a = $('#panel'); a.scrollTo({top: $('#asm-go').getBoundingClientRect().top - a.getBoundingClientRect().top + a.scrollTop - 14, behavior: 'smooth'}); }
+$('#asm-go').onclick = () => { if (asm) { asm.play = !asm.play; asmSay(); } else startAsm(); };
+$('#asm-prev').onclick = () => { asm?.go(-1); asmSay(); }; $('#asm-next').onclick = () => { asm?.go(1); asmSay(); }; $('#asm-t').addEventListener('input', e => { if (asm) { asm.play = false; asm.seek(e.target.value / 1000 * asm.total); asmSay(); } });
 let bill = null; const count = async () => { bill ??= import('./build.js'); (await bill).draw(P); };
 let shown = 0; const tell = all => { const n = performance.now(); if (!all && (n - shown < 160 || $('[data-pane=move]').hidden)) return; shown = n; show(); };
 const save = () => { if (job) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
@@ -407,6 +417,8 @@ $('#live').onclick = () => { stopJob(); glide = null; setLive(!live); if (view =
 $('#job').onclick = () => job ? stopJob() : startJob();
 $('#tips').onclick = () => { P.tips = P.tips ? 0 : 1; $('#tips').setAttribute('aria-pressed', !!P.tips); save(); pose(); };
 $('#tips').setAttribute('aria-pressed', !!P.tips);
+const dress = k => { P.cloth = k; document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c == k)); };
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => { dress(+b.dataset.c); if (!job) save(); if (document.body.dataset.mode == 'back') (await back).dress(P.cloth); else if (view == 'bone' || cut) { cut = false; $('#cut').setAttribute('aria-pressed', false); look('whole'); } pose(); if (!$('[data-pane=build]').hidden) count(); });
 $('#cut').onclick = () => { stopJob(); cut = !cut; $('#cut').setAttribute('aria-pressed', cut); pose(); look(cut && view == 'whole' ? 'bone' : view); };
 let squeeze = null; // лапа едет к жесту
 let glide = null; // плавный переход к позе
@@ -415,7 +427,7 @@ function parts(n) { setLive(false); stopJob(); P.n = n; const to = {}; POSES[n].
 const mode = () => document.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', b.dataset.n == P.n));
 document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => parts(+b.dataset.n));
 $('#reset').onclick = () => { start(); FORM.forEach(r => { P[r[0]] = EQ[r[0]]; }); P.size = 100; setLive(false); cut = false; $('#cut').setAttribute('aria-pressed', false); parts(P.n); };
-document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => look(b.dataset.v));
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (asm) stopAsm(); look(b.dataset.v); });
 const paw = k => { P.paw = k; arm.remove(tip); HAND = HANDS[k]; tip = HAND.tip; arm.add(tip); tip.scale.setScalar(unit()); $('#f3').parentNode.hidden = HAND.count < 4; $('#taper').parentNode.hidden = k > 0; document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p == k)); if (job) { job.hang = hold(); held = mix(job.g); } pose(); };
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { stopJob(true); paw(+b.dataset.p); save(); look('grip'); });
 document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { stopJob(true); setLive(false); squeeze = {from: [0, 1, 2, 3].map(k => P['f' + k]), to: GRASP[b.dataset.g], t: performance.now()}; look('grip'); });
@@ -426,6 +438,7 @@ function frame(t) {
   if (document.body.dataset.mode == 'back') { t0 = t; prev = 0; if (!window.__stop) requestAnimationFrame(frame); return; }
   const dt = Math.max(0, Math.min(.05, (t - t0) / 1000)); t0 = t;
   if (live) { phase += dt; for (let k = 0; k < P.n; k++) { const a = POSES[P.n]; P['b' + k] = a[k * 2] * (.72 + .28 * Math.sin(phase * .8 + k * 1.7)); P['t' + k] = ((a[k * 2 + 1] + 45 * Math.sin(phase * .5 + k) + 540) % 360) - 180; } for (let k = 0; k < 4; k++) P['f' + k] = 30 + 28 * Math.sin(phase * 1.5 - k * .55); P.w0 = 22 * Math.sin(phase * .9); P.w1 = 14 * Math.sin(phase * .7 + 1); tell(); pose(); }
+  if (asm) { asm.step(dt); dirty = true; R.shadowMap.needsUpdate = true; if (asm.t >= asm.total && asm.play) { const to = {}; for (let k = 0; k < P.n; k++) { to['b' + k] = P['b' + k]; P['b' + k] = 0; } stopAsm(); pose(); glide = {to, t}; look('whole'); } else asmSay(); }
   if (job) step(dt);
   if (glide) { const x = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : Math.min(1, (t - glide.t) / 1100), e = x * x * (3 - 2 * x); for (const k in glide.to) if (k[0] == 'b') P[k] = x == 1 ? glide.to[k] : glide.to[k] * e; tell(x == 1); pose(); if (x == 1) { glide = null; save(); look(view); } }
   if (squeeze) { const q = squeeze, u = Math.min(1, (t - q.t) / 900), e = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; for (let k = 0; k < 4; k++) { const late = false, first = false, x = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : late ? e(u * 2 - 1) : first ? e(u * 2) : e(u); P['f' + k] = Math.round((q.from[k] + (q.to[k] - q.from[k]) * x) * 10) / 10; } tell(u == 1); pose(); if (u == 1) { squeeze = null; save(); } }
@@ -435,8 +448,8 @@ function frame(t) {
   if (!window.__stop) requestAnimationFrame(frame);
 }
 document.querySelector('[data-p]').parentNode.after($('#taper').parentNode); // сужение — сразу под выбором кисти
-mode(); show(); lock(P.lock); keepEq(); paw(P.paw); resize(); window.__ok = 1; window.__a = {P, pose, look, frame, startJob, get job() { return job; }, get jam() { return jam; }, info: () => R.info.render}; if (!window.__stop) requestAnimationFrame(frame);
+if (![0, 1, 2].includes(P.cloth)) P.cloth = 1; dress(P.cloth); mode(); show(); lock(P.lock); keepEq(); paw(P.paw); resize(); window.__ok = 1; window.__a = {P, pose, look, frame, startJob, get job() { return job; }, get asm() { return asm; }, get jam() { return jam; }, info: () => R.info.render}; if (!window.__stop) requestAnimationFrame(frame);
 
 /* ---------- вторая вкладка: руки на спине ---------- */
-let back = null; const modeTo = async m => { document.body.dataset.mode = m; document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == m)); if (m == 'back') { stopJob(true); setLive(false); back ??= import('./back.js'); (await back).open(P); } else { (await back)?.close(); resize(); dirty = true; } };
+let back = null; const modeTo = async m => { document.body.dataset.mode = m; document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == m)); if (m == 'back') { if (asm) stopAsm(); stopJob(true); setLive(false); back ??= import('./back.js'); (await back).open(P); } else { (await back)?.close(); resize(); dirty = true; } };
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => modeTo(b.dataset.m));

@@ -67,9 +67,11 @@ export function makeHand(m, shapes) {
     const ka = JSON.stringify(ang); if (ka == was) return; was = ka;
     F.forEach((f, k) => { let M = f.M; f.N = ang[k].map((a, i) => { const N = mul(M, rx(a)); M = mul(N, tr(0, 0, LS[i])); bones[f.ids[i]].matrix.copy(N); return N; }); });
   }
+  const bare = v => stay.forEach(x => { x.visible = v; }); // тяги запястья: под рукавом их не видно
+  const loose = far => F.forEach(f => f.N.forEach((N, i) => bones[f.ids[i]].matrix.copy(N).multiply(far[i] == null ? new T.Matrix4().makeScale(0, 0, 0) : tr(0, 0, far[i])))); // разобранная кисть: насколько фаланги отведены вдоль пальца, null — ещё не принесли
   function taper(t) { if (t == thin) return; thin = t; const w = wide(t);
     for (const [g, P, N, jobs] of soft) { for (const [nm, p, o] of jobs) { const n = p.pos.length, P1 = P.subarray(o * 3, o * 3 + n); if (nm.startsWith('knee')) { const i = +nm[4], f = w[i] / W0[i]; for (let j = 0; j < n; j++) P1[j] = p.pos[j] * f; } else reshape(nm == 'pad' ? 2 : nm[1] - 1, t, p.pos, p.n, P1, N.subarray(o * 3, o * 3 + n)); } g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
     way = pathFor(t); DISC.shut = same(regrip(SHUT, t)); DISC.open = same(regrip(OPEN, t)); was = ''; }
   const spots = () => { palm.updateWorldMatrix(true, false); return [V(0, 0, 0), V(-1.6, 0, 1.2), V(1.6, 0, 1.2), ...F.flatMap(f => [V(0, .6, 0).applyMatrix4(f.N[1]), V(0, .6, 0).applyMatrix4(f.N[2]), V(0, 0, 1.12).applyMatrix4(f.N[2])])].map(p => p.applyMatrix4(palm.matrixWorld)); }; // опорные точки в мире
-  return {tip, palm, set, taper, spots, curl, DISC, PIVOT, count};
+  return {tip, palm, set, taper, loose, bare, spots, curl, DISC, PIVOT, count};
 }
