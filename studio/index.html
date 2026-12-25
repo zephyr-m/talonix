@@ -27,7 +27,7 @@ aside h2{font-size:17px;font-weight:600;margin:22px 0 6px}
 aside h2:first-of-type{margin-top:0}
 .say{font-size:15px;color:var(--soft);margin:10px 0 18px}
 .row.first{margin:0 0 14px}
-.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#0f1011;border-radius:24px;padding:3px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0f1011;border-radius:24px;padding:3px}
 .tabs button{background:none;padding:0 6px}
 [data-pane][hidden]{display:none}
 .say:empty{margin:0 0 18px}
@@ -49,6 +49,11 @@ aside button{background:#303236}
 aside button[aria-pressed=true]{background:var(--hot);color:#1b1c1e}
 #note{min-height:1.4em;margin-top:8px;font-size:14px;color:var(--soft)}
 #note.hot{color:#ffb067}
+#b-out dl{margin-top:16px}#b-out dl div:last-child{grid-column:auto}
+#b-out ul,#b-out ol{padding-left:20px;font-size:15px}#b-out li{margin:0 0 7px}#b-out li::marker{color:var(--soft)}
+#b-out h2:first-of-type{margin-top:22px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 0;border-bottom:1px solid var(--line);font-weight:500}th{color:var(--soft);font-size:14px}th:first-child,td:first-child{text-align:left}
 small{display:block;margin-top:20px;font-size:14px;color:var(--soft)}
 @media(max-width:760px){
 body{grid-template-columns:minmax(0,1fr);grid-template-rows:54% 46%}
@@ -77,12 +82,13 @@ h1,.modes{z-index:2}
 <aside id="panel">
 <div class="row first"><button id="job" aria-pressed="false">Перекладывать стопку</button><button id="live" aria-pressed="false">Оживить</button><button id="cut" aria-pressed="false">Разрез</button><button id="reset">Сбросить</button></div>
 <div class="row first" role="group" aria-label="Вид кисти"><button data-p="0">Три пальца</button><button data-p="1">Орлиная</button></div>
-<div class="tabs" role="group" aria-label="Что настраивать"><button data-t="form" aria-pressed="true">Форма</button><button data-t="move" aria-pressed="false">Движение</button></div>
+<div class="tabs" role="group" aria-label="Что настраивать"><button data-t="form" aria-pressed="true">Форма</button><button data-t="move" aria-pressed="false">Движение</button><button data-t="build" aria-pressed="false">Сборка</button></div>
 <p id="note" role="status"></p>
 <div data-pane="form">
 <div class="row first"><button id="lock" aria-pressed="true">Держать пропорции</button><button id="eqBack">Вернуть</button><button id="eqKeep">Запомнить</button></div>
 <p class="say" id="lockSay"></p>
 <label for="size"><span><b>Размер всей руки</b></span><output id="size-o" for="size"></output><input type="range" id="size" min="30" max="250" step="1"></label>
+<label for="long"><span><b>Длина руки</b></span><output id="long-o" for="long"></output><input type="range" id="long" min="60" max="300" step="1"></label>
 <div id="form"></div>
 <small>Размеры выбраны на глаз, это модель формы, а не чертёж для изготовления. Вес и прогиб тут не считаются.</small>
 </div>
@@ -98,6 +104,12 @@ h1,.modes{z-index:2}
 <div><dt>Моторов, без кисти</dt><dd id="mot"></dd></div>
 <div><dt>Ход тросов, мм (минус: выбирают)</dt><dd id="run"></dd></div>
 </dl>
+</div>
+<div data-pane="build" hidden>
+<div class="row first" role="group" aria-label="Какую руку считать"><button data-b="0" aria-pressed="true">Вся рука</button><button data-b="1" aria-pressed="false">Как на спине</button></div>
+<label for="b-load"><span>Груз в кисти</span><output id="b-load-o" for="b-load"></output><input type="range" id="b-load" min="0" max="3000" step="100"></label>
+<label for="b-fill"><span>Заполнение деталей</span><output id="b-fill-o" for="b-fill"></output><input type="range" id="b-fill" min="10" max="100" step="5"></label>
+<div id="b-out"></div>
 </div>
 </aside>
 <aside id="panel2">

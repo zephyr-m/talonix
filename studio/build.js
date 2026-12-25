@@ -1,0 +1,26 @@
+// Вкладка «Сборка»: расчёт следует за ползунками.
+import {calc, SET} from './calc.js';
+const $ = s => document.querySelector(s), n = (v, d = 0) => v.toFixed(d).replace('.', ','), kg = g => g < 995 ? n(Math.round(g / 10) * 10) + ' г' : n(g / 1000, 1) + ' кг', KEY = 'talonix-build', S = {back: 0, load: 0, fill: 15};
+try { const s = JSON.parse(localStorage.getItem(KEY)); for (const k in S) if (Number.isFinite(s?.[k])) S[k] = s[k]; } catch {}
+const backSize = () => { try { return JSON.parse(localStorage.getItem('talonix-back')).B.size || 100; } catch { return 100; } };
+const CORD = [[1, 1950], [1.5, 2300], [2, 4100], [2.5, 5800], [3, 9500]]; // разрывная нагрузка троса из дайнемы SK78 (LIROS D-Pro), Н
+const SERVO = .98; // сервомотор ST3215, 12 В: длительный момент 10 кг·см
+const list = (tag, l) => `<${tag}>${l.map(x => `<li>${x}</li>`).join('')}</${tag}>`, fact = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`;
+let P = null;
+export function draw(p) {
+  P = p; const b = backSize(), k = S.back ? b / 100 : 1, r = calc(P, {k, load: S.load, fill: S.fill / 100}), full = calc(P, {k: 1}).L;
+  document.querySelectorAll('[data-b]').forEach(e => { e.setAttribute('aria-pressed', e.dataset.b == S.back); }); $('[data-b="0"]').textContent = `Вся рука, ${n(full)} см`; $('[data-b="1"]').textContent = `Как на спине, ${n(full * b / 100)} см`;
+  for (const e of ['load', 'fill']) $('#b-' + e).value = S[e]; $('#b-load-o').textContent = S.load ? kg(S.load) : 'пусто'; $('#b-fill-o').textContent = S.fill + ' %';
+  const small = r.torque <= SERVO, need = r.pull * SET.lift * SET.safe, cord = CORD.find(c => c[1] >= need), N = P.count, mot = 3 * P.n, all = mot + 6, NAME = P.n == 3 ? ['Низ', 'Середина', 'Верх'] : P.n == 2 ? ['Низ', 'Верх'] : ['Вся рука'];
+  $('#b-out').innerHTML = `<dl>${fact('Рука весит', kg(r.arm))}${fact('Пластика', kg(r.graphite + r.cyan))}${fact('Печать, примерно', n(r.hours) + ' ч')}${fact('Мотор нужен от', n(r.torque, 1) + ' Н·м')}</dl>
+<p class="say">${small ? 'Хватает небольших сервомоторов ST3215 на 12 В.' : 'Маленькие сервомоторы не потянут. Нужны моторы с червячным редуктором: они держат руку и без тока.'} Считаю худший случай: рука вытянута вбок${S.load ? ' с грузом' : ''}.</p>
+<h2>Тросы и моторы</h2><table><thead><tr><th>Отдел</th><th>Тянет</th><th>Ход</th><th>Мотор</th></tr></thead><tbody>${r.parts.map((a, q) => `<tr><td>${NAME[q]}</td><td>${n(a.pull / 9.81, a.pull < 98 ? 1 : 0)} кг</td><td>${n(a.travel)} см</td><td>${n(a.torque, 1)} Н·м</td></tr>`).join('')}</tbody></table>
+<p class="say">Катушка троса диаметром ${n(SET.spool * 20)} мм, до ${Math.ceil(Math.max(...r.parts.map(a => a.turns)))} оборотов в каждую сторону. Мотор должен крутиться без упора.</p>
+<h2>Напечатать</h2>${list('ul', [`Тела позвонков: ${N} шт., PETG, графитовый, ${kg(r.graphite - 0)} вместе с кистью`, `Шары суставов: ${N + 1} шт., PETG, циановый, ${kg(r.cyan)} вместе с шарами кисти`, 'Кисть: ладонь, шар запястья, 9 фаланг, 9 шаров', 'Подушечки: 4 шт., мягкий TPU', `Катушки для троса: ${all} шт.`, `Стол принтера от ${Math.ceil(r.span) + 1} × ${Math.ceil(r.span) + 1} см`])}
+<h2>Купить</h2>${list('ul', [`Моторы: ${all} шт. Из них ${mot} гнут руку, 3 сжимают пальцы, 3 наклоняют кисть`, small ? `Блок питания 12 В, ${Math.ceil(all * .9)} А, и плата управления для ST3215` : 'Питание и драйверы: после выбора мотора', cord ? `Трос из дайнемы ${n(cord[0], cord[0] % 1 ? 1 : 0)} мм, ${Math.ceil(r.cable / 100 * 1.15)} м` : 'Трос: нужен толще 3 мм, отдельный расчёт', `Пластик: ${Math.ceil(r.graphite * 1.1 / 1000)} кг графитового и ${Math.ceil(r.cyan * 1.1 / 1000)} кг цианового`, 'Смазка PTFE для шаров, клей или винты для шара и тела'])}
+<h2>Собрать</h2>${list('ol', ['Напечатай 6 нижних позвонков и один палец. Проверь, что шары ходят легко, а тросы не цепляются.', 'Подбери упругий сердечник на этом куске: без него суставы сложатся как попало.', 'Напечатай остальное. Приклей шары к телам, смажь лунки.', 'Нанижи позвонки на сердечник снизу вверх, от широкого к узкому.', `Протяни тросы. ${P.n > 1 ? 'Каждый отдел закрепи на его последнем позвонке.' : 'Закрепи их на последнем позвонке.'}`, 'Собери кисть, проведи её тросы через отверстие в центре.', 'Намотай тросы на катушки, натяни одинаково, запиши нулевое положение.', 'Согни каждый отдел без груза, потом добавляй вес понемногу.'])}
+<h2>Что ещё не решено</h2>${list('ul', ['Сердечник. Шары крутятся свободно, и одни тросы не удержат ${Math.round(N / P.n)} суставов подряд в ровной дуге. Отверстие в центре как раз под него.', 'Скручивание. Шар даёт позвонку повернуться вокруг оси, нужен упор или шпонка.', 'Основание с моторами. Как детали его ещё нет, в вес оно не вошло.', 'Усилие пальцев и прочность пластика не считались.'])}
+<small>Стенка ${n(SET.wall * 10, 1)} мм, PETG, ${SET.rate} г пластика в час, запас ${n(SET.lift, 1)} на подъём и трение, запас троса ${SET.safe}. Реальные вес и время могут уйти на четверть.</small>`;
+}
+const set = (k, v) => { S[k] = v; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} draw(P); };
+document.querySelectorAll('[data-b]').forEach(e => e.onclick = () => set('back', +e.dataset.b)); for (const k of ['load', 'fill']) $('#b-' + k).addEventListener('input', e => set(k, +e.target.value));

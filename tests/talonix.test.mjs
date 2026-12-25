@@ -15,3 +15,11 @@ for (const t of [0, 10, 20, 31, 36, 50, 65]) test(`сужение ${t} %: пал
     for (let k = 0; k < 3; k++) { T += g[k] * R; const c = Math.cos(T), s = Math.sin(T); for (let o = 0; o < S[k].length; o += 3) gap = Math.min(gap, (y0 + S[k][o + 1] * c - S[k][o + 2] * s) * Math.sin(60 * R) - Math.abs(S[k][o]) / 2); y0 -= L[k] * s; z0 += L[k] * c; }
     assert.ok(gap > -.03, `сгиб ${v}: ${gap.toFixed(3)}`); }
 });
+
+test('расчёт: объём позвонка, масштаб и груз', async () => {
+  const {calc, vertebra} = await import('../studio/calc.js'), SP = await import('../studio/spine.js'), P = {...JSON.parse(readFileSync(new URL('../sizes.json', import.meta.url))), chop: 100 / 3, n: 3, tips: 1};
+  SP.use(P); const v = vertebra(P, 0).body.v; assert.ok(v > 560 && v < 665, `тело ${v}`); // без канавок случайные точки дают 665 см³
+  const a = calc(P), b = calc(P, {k: .5}), c = calc(P, {k: .5, load: 500}); assert.ok(Math.abs(a.L - 175) < 1e-6); assert.ok(b.arm < a.arm / 4 && b.arm > a.arm / 8); // стенка не тоньшает, поэтому легче не ровно в 8 раз
+  assert.ok(Math.abs(c.M - b.M - .5 * 9.81 * (b.L + 4.4 * 12 * .5 / 8.5 * 2.24) / 100) < 1e-6); assert.ok(c.torque > b.torque);
+  const first = b.parts[0], all = b.parts.reduce((s, p) => s + p.pull, 0); assert.ok(all * first.lever / 100 >= b.M - 1e-6); // тросы держат момент у основания
+});

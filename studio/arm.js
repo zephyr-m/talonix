@@ -10,7 +10,7 @@ const FORM = [
   ['taper', 'Сужение пальцев к кончику', 0, 65, 1, 36, ' %'],
   ['width', 'Ширина позвонка внизу', 6, 24, .5, 21, ' см'],
   ['end', 'Ширина позвонка у кисти', 5, 24, .5, 12, ' см'],
-  ['thick', 'Толщина позвонка', 1, 4, .1, 4, ' см'],
+  ['thick', 'Толщина позвонка', 1, 8, .1, 4, ' см'],
   ['edge', 'Сужение позвонка к краю', 0, 70, 5, 70, ' %'],
   ['gap', 'Зазор', .3, 2.5, .1, 1, ' см'],
   ['count', 'Позвонков', 6, 48, 1, 35, ''],
@@ -377,7 +377,8 @@ $('#form').innerHTML = FORM.map(row).join(''); $('#move').innerHTML = MOVE.map(r
 const tab = k => { document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t == k)); document.querySelectorAll('[data-pane]').forEach(d => d.hidden = d.dataset.pane != k); $('#panel').scrollTop = 0; show(); };
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => tab(b.dataset.t));
 const show = () => [...FORM, ...MOVE].forEach(r => { if (r[7] >= 0) { $('#' + r[0]).parentNode.hidden = r[7] >= P.n; $(`#${r[0]}-n`).textContent = (NAMES[P.n][r[7]] || '') + ':'; } $('#' + r[0]).value = P[r[0]]; $(`#${r[0]}-o`).textContent = fmt(P[r[0]], r[6]); }) || show0();
-const show0 = () => { $('#size').value = P.size; $('#size-o').textContent = Math.round(P.size) + ' %, ' + Math.round(P.count * (P.thick + P.gap)) + ' см'; };
+const show0 = () => { $('#size').value = P.size; $('#size-o').textContent = Math.round(P.size) + ' %, ' + Math.round(P.count * (P.thick + P.gap)) + ' см'; const l = Math.round(P.count * (P.thick + P.gap)); $('#long').value = l; $('#long-o').textContent = l + ' см'; if (!$('[data-pane=build]').hidden) count(); };
+let bill = null; const count = async () => { bill ??= import('./build.js'); (await bill).draw(P); };
 let shown = 0; const tell = all => { const n = performance.now(); if (!all && (n - shown < 160 || $('[data-pane=move]').hidden)) return; shown = n; show(); };
 const save = () => { if (job) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
 let busy = false; const later = () => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; pose(); }); };
@@ -386,7 +387,9 @@ const grow = f => { f = Math.min(250 / P.size, Math.max(30 / P.size, f)); LENGTH
 [...FORM, ...MOVE].forEach(r => $('#' + r[0]).addEventListener('input', e => {
   const k = r[0], v = +e.target.value; if (P.lock && LENGTHS.includes(k)) grow(v / P[k]); else if (P.lock && k == 'count') { const f = P.count / v; P.thick *= f; P.gap *= f; P.count = v; } else P[k] = v; // больше позвонков — каждый тоньше, рука той же длины
   setLive(false); glide = fly = squeeze = null; stopJob(true); show(); later(); save(); if (P.lock && LENGTHS.includes(k)) refit(); if (k == 'taper' && view != 'grip') look('grip'); }));
-$('#size').addEventListener('input', e => { grow(+e.target.value / P.size); setLive(false); glide = fly = squeeze = null; stopJob(true); show(); later(); save(); refit(); }); let settle0 = 0; const refit = () => { clearTimeout(settle0); settle0 = setTimeout(() => look(view), 250); };
+$('#size').addEventListener('input', e => { grow(+e.target.value / P.size); setLive(false); glide = fly = squeeze = null; stopJob(true); show(); later(); save(); refit(); }); 
+// длина отдельно от остального: число позвонков, ширина и отверстие те же, тянутся только толщина и зазор
+$('#long').addEventListener('input', e => { const f = +e.target.value / (P.count * (P.thick + P.gap)); P.thick *= f; P.gap *= f; setLive(false); glide = fly = squeeze = null; stopJob(true); show(); later(); save(); refit(); }); let settle0 = 0; const refit = () => { clearTimeout(settle0); settle0 = setTimeout(() => look(view), 250); };
 const lock = v => { P.lock = v ? 1 : 0; $('#lock').setAttribute('aria-pressed', !!v); $('#lockSay').textContent = v ? 'Двигаешь один размер, остальные идут следом.' : 'Ручная правка: ползунок меняет только себя.'; };
 $('#lock').onclick = () => { lock(!P.lock); save(); }; $('#eqBack').onclick = () => { stopJob(true); LENGTHS.forEach(k => { P[k] = EQ[k] * P.size / 100; }); P.count = EQ.count; P.edge = EQ.edge; P.taper = EQ.taper; show(); pose(); save(); look(view); };
 $('#eqKeep').onclick = () => { EQ = Object.fromEntries(FORM.map(r => [r[0], P[r[0]]])); P.size = 100; keepEq(); show(); save(); $('#lockSay').textContent = 'Запомнила: теперь это эталон.'; };
