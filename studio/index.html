@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Talonix: студия руки</title>
+<meta name="claude:search" content="Трёхмерная студия робота-манипулятора в форме позвоночника. Руку можно крутить, гнуть тросами и пересобирать ползунками: ширина, толщина, зазор и число позвонков. Позвонки соединены шаровыми суставами. Руку можно разделить на один, два или три отдела со своими цветными тросами: дуга, буква S, змея. Рука умеет сама перекладывать шайбы из одной стопки в другую и обратно. На конце кисть: три толстых пальца по кругу, каждый из трёх фаланг и чуть сужается к кончику, либо орлиная лапа. Раскрывается, сводит пальцы, сжимается. Позвонки шестигранные, графитовые, суставы циановые.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2b2c2f;--panel:#1b1c1e;--ink:#f1f1ef;--soft:#b9babd;--line:#3b3d41;--hot:#00c8e6}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.4 "Exo 2",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 340px;overflow:hidden}
+#stage{position:relative;height:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+h1{position:absolute;left:20px;top:16px;font-size:22px;font-weight:600;line-height:1.1;pointer-events:none}
+.views{position:absolute;left:12px;right:12px;bottom:14px;display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;color:var(--ink);background:#141517d9;border:0;min-height:44px;padding:0 15px;border-radius:22px;cursor:pointer}
+button:hover{background:#37393d}
+button[aria-pressed=true]{background:var(--ink);color:#1b1c1e}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+aside{background:var(--panel);height:100%;overflow-y:auto;padding:18px 20px 28px}
+aside h2{font-size:17px;font-weight:600;margin:22px 0 6px}
+aside h2:first-of-type{margin-top:0}
+.say{font-size:15px;color:var(--soft);margin:10px 0 18px}
+.row.first{margin:0 0 14px}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#0f1011;border-radius:24px;padding:3px}
+.tabs button{background:none;padding:0 6px}
+[data-pane][hidden]{display:none}
+.say:empty{margin:0 0 18px}
+#run span{display:flex;align-items:center;gap:10px;font-size:20px}
+#run i{width:14px;height:14px;border-radius:50%;border:1px solid #666;flex:none}
+label[hidden]{display:none}
+label b{font-weight:600}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+dt{font-size:14px;color:var(--soft)}
+dd{font-size:24px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+dl div:last-child{grid-column:1/-1}
+label{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding-top:8px}
+output{font-variant-numeric:tabular-nums;color:var(--soft)}
+aside label{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+@media(any-pointer:coarse){aside input[type=range]{pointer-events:none}aside label.drag output{color:var(--hot)}}
+input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--hot);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+aside button{background:#303236}
+aside button[aria-pressed=true]{background:var(--hot);color:#1b1c1e}
+#note{min-height:1.4em;margin-top:8px;font-size:14px;color:var(--soft)}
+#note.hot{color:#ffb067}
+small{display:block;margin-top:20px;font-size:14px;color:var(--soft)}
+@media(max-width:760px){
+body{grid-template-columns:minmax(0,1fr);grid-template-rows:54% 46%}
+h1{font-size:19px;left:16px;top:12px}
+aside{padding:14px 16px 28px}
+dd{font-size:20px}
+button{padding:0 12px}
+.views{bottom:8px}
+}
+h1,.modes{z-index:2}
+.modes{position:absolute;right:12px;top:10px;display:flex;gap:4px}
+#c2,#panel2,[data-mode=back] #c,[data-mode=back] .views,[data-mode=back] #panel{display:none}
+[data-mode=back] #c2,[data-mode=back] #panel2{display:block}
+</style>
+</head>
+<body>
+<main id="stage">
+<canvas id="c" tabindex="0" aria-label="Рука-позвоночник, объёмная модель. Тяните, чтобы повернуть."></canvas>
+<h1>Talonix</h1>
+<canvas id="c2" tabindex="0" aria-label="Человек с руками Talonix на спине. Кисть можно тянуть пальцем, пустое место крутит камеру."></canvas>
+<div class="modes" role="group" aria-label="Редактор"><button data-m="arm" aria-pressed="true">Рука</button><button data-m="back" aria-pressed="false">На спине</button></div>
+<div class="views" role="group" aria-label="Ракурс">
+<button data-v="whole" aria-pressed="true">Целиком</button><button data-v="bone">Позвонок</button><button data-v="grip">Кисть</button><button data-v="top">Сверху</button>
+</div>
+</main>
+<aside id="panel">
+<div class="row first"><button id="job" aria-pressed="false">Перекладывать стопку</button><button id="live" aria-pressed="false">Оживить</button><button id="cut" aria-pressed="false">Разрез</button><button id="reset">Сбросить</button></div>
+<div class="row first" role="group" aria-label="Вид кисти"><button data-p="0">Три пальца</button><button data-p="1">Орлиная</button></div>
+<div class="tabs" role="group" aria-label="Что настраивать"><button data-t="form" aria-pressed="true">Форма</button><button data-t="move" aria-pressed="false">Движение</button></div>
+<p id="note" role="status"></p>
+<div data-pane="form">
+<div class="row first"><button id="lock" aria-pressed="true">Держать пропорции</button><button id="eqBack">Вернуть</button><button id="eqKeep">Запомнить</button></div>
+<p class="say" id="lockSay"></p>
+<label for="size"><span><b>Размер всей руки</b></span><output id="size-o" for="size"></output><input type="range" id="size" min="30" max="250" step="1"></label>
+<div id="form"></div>
+<small>Размеры выбраны на глаз, это модель формы, а не чертёж для изготовления. Вес и прогиб тут не считаются.</small>
+</div>
+<div data-pane="move" hidden>
+<div class="row" role="group" aria-label="Отделы руки"><button data-n="1" aria-pressed="false">1: дуга</button><button data-n="2" aria-pressed="false">2: буква S</button><button data-n="3" aria-pressed="true">3: змея</button></div>
+<p class="say">Отдел гнётся сам по себе, его тянут три троса своего оттенка серого.</p>
+<div class="row" role="group" aria-label="Жест кисти"><button data-g="open">Раскрыть</button><button data-g="rest">Расслабить</button><button data-g="pinch">Щепоть</button><button data-g="fist">Сжать</button></div>
+<div id="move"></div>
+<div class="row"><button id="tips" aria-pressed="true">Чёрные тросы</button></div>
+<p class="say" id="arm"></p>
+<dl>
+<div><dt>Длина</dt><dd id="len"></dd></div>
+<div><dt>Моторов, без кисти</dt><dd id="mot"></dd></div>
+<div><dt>Ход тросов, мм (минус: выбирают)</dt><dd id="run"></dd></div>
+</dl>
+</div>
+</aside>
+<aside id="panel2">
+<div class="row first" role="group" aria-label="Поза"><button data-pose="open">Раскрыть</button><button data-pose="front">Вперёд</button><button data-pose="rest">Сложить</button><button id="sway" aria-pressed="false">Оживить</button></div>
+<div class="row first" role="group" aria-label="Сколько рук"><button data-count="4" aria-pressed="true">Четыре руки</button><button data-count="2" aria-pressed="false">Две</button><button id="mirror" aria-pressed="true">Зеркально</button></div>
+<p class="say" id="say2" role="status"></p>
+<div id="form2"></div>
+<div class="row"><button id="clear2">Убрать ручную правку</button></div>
+<small>Пропорции рук берутся из вкладки «Рука». Вес, сила моторов и нагрузка на спину тут не считаются, а руки могут пройти друг сквозь друга.</small>
+</aside>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="arm.js"></script>
+</body>
+</html>
