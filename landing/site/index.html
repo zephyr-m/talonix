@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Talonix</title>
 <meta name="claude:search" content="Продающая страница робота-манипулятора Talonix: рука-позвоночник из графитовых шестигранных позвонков с циановыми суставами. Живая 3D-рука подбирает мандарины и складывает в миску. Два размера, настольная 93 см и большая 186 см, три пути: готовая рука, набор, бесплатные файлы. Безопасность, устройство, партнёрам, лист ожидания.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300..700&display=swap" rel="stylesheet">
@@ -110,7 +110,7 @@ footer{padding:28px var(--pad) 46px;display:grid;gap:8px;font-size:16px;color:va
 <footer><b>Talonix</b><p>Рука ещё в&nbsp;разработке. На&nbsp;странице 3D‑модель, возможности описаны так, как&nbsp;задуманы, вес и&nbsp;время печати посчитаны, цены предварительные. Файлы откроем вместе с&nbsp;первым рабочим образцом.</p><p>Cyan Labs</p></footer>
 
 <script>
-{const $=s=>document.querySelector(s),all=(s,f)=>document.querySelectorAll(s).forEach(f),MAIL='hello@it-atelier.vision',Z=[{n:'Настольная, 93 см',p:['$790','$490'],kg:'1,2 кг',h:'37 часов печати и чуть больше килограмма пластика. Рука твоя.',l:'Стоит на столе и дотягивается до любого его края'},{n:'Большая, 186 см',p:['$1590','$990'],kg:'6,3 кг',h:'192 часа печати и почти шесть килограммов пластика. Рука твоя.',l:'Стоит на полу, достаёт до верхней полки'}];
+{const $=s=>document.querySelector(s),all=(s,f)=>document.querySelectorAll(s).forEach(f),MAIL='hello@saltic.dev',Z=[{n:'Настольная, 93 см',p:['$790','$490'],kg:'1,2 кг',h:'37 часов печати и чуть больше килограмма пластика. Рука твоя.',l:'Стоит на столе и дотягивается до любого его края'},{n:'Большая, 186 см',p:['$1590','$990'],kg:'6,3 кг',h:'192 часа печати и почти шесть килограммов пластика. Рука твоя.',l:'Стоит на полу, достаёт до верхней полки'}];
 const size=i=>{const z=Z[i];$('#p0').textContent=z.p[0];$('#p1').textContent=z.p[1];$('#n0').textContent=z.kg;$('#l0').textContent=z.l;$('#l2').textContent=z.h;all('[data-s]',b=>b.setAttribute('aria-pressed',b.dataset.s==i));$('#z'+i).checked=true};size(0);
 all('[data-s]',b=>b.onclick=()=>size(b.dataset.s));all('[name=z]',r=>r.onchange=()=>size(r.value));
 all('[data-w]',a=>a.addEventListener('click',()=>all('[name=w]',r=>r.checked=r.value==a.dataset.w)));
